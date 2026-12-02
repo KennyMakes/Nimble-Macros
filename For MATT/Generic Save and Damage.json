@@ -1,0 +1,29 @@
+{
+  "folder": "avKfdlBgZLFf6Pqu",
+  "name": "Generic Save and Damage",
+  "type": "script",
+  "img": "icons/environment/traps/trap-jaw-steel.webp",
+  "scope": "global",
+  "command": "// ======================================================\n// GENERIC NIMBLE SAVE + DAMAGE\n// Foundry V13 | Monk's Active Tiles (MATT)\n// MATT Args: dexterity 12 \"Arrow Trap\" 1d10 piercing\n// ======================================================\n\n// EDITABLE DEFAULTS (MATT arguments override these)\nconst DEFAULT_SAVE = \"dexterity\";\nconst DEFAULT_DC = 12;\nconst DEFAULT_TITLE = \"Arrow Trap\";\nconst DEFAULT_DAMAGE_ROLL = \"1d10\";\nconst DEFAULT_DAMAGE_TYPE = \"piercing\";\n\nconst SHOW_ROLL_DIALOG = true;\nconst SHOW_SUCCESS_MESSAGE = true;\n\n// READ ARGUMENTS - first three match the generic save macro\nconst macroArgs = typeof args !== \"undefined\" ? args : [];\nconst SAVE_TYPE = String(macroArgs[0] ?? DEFAULT_SAVE).toLowerCase();\nconst SAVE_DC = Number(macroArgs[1] ?? DEFAULT_DC);\nconst TITLE = String(macroArgs[2] ?? DEFAULT_TITLE);\nconst DAMAGE_ROLL = String(macroArgs[3] ?? DEFAULT_DAMAGE_ROLL);\nconst DAMAGE_TYPE = String(macroArgs[4] ?? DEFAULT_DAMAGE_TYPE);\n\nconst SAVE_TYPES = {\n    strength: \"Strength\",\n    dexterity: \"Dexterity\",\n    intelligence: \"Intelligence\",\n    will: \"Will\"\n};\nconst SAVE_LABEL = SAVE_TYPES[SAVE_TYPE];\n\nif (!SAVE_LABEL || !Number.isFinite(SAVE_DC) || SAVE_DC <= 0) {\n    return ui.notifications.error(\"Invalid save type or DC.\");\n}\nif (!Roll.validate(DAMAGE_ROLL)) {\n    return ui.notifications.error(`Invalid damage formula: ${DAMAGE_ROLL}`);\n}\n\n// GET THE TRIGGERING TOKEN(S) FROM MATT\nconst context = arguments[0] ?? {};\nconst targets = context.tokens?.length\n    ? context.tokens\n    : typeof token !== \"undefined\" && token ? [token] : [];\n\nif (!targets.length) {\n    return ui.notifications.warn(\"No triggering token found.\");\n}\n\n// RESOLVE EACH TOKEN'S SAVE AND DAMAGE\nconst safe = value => foundry.utils.escapeHTML(String(value));\nconst processed = new Set();\n\nfor (const target of targets) {\n    const td = target.document ?? target;\n    const a = td.actor;\n    if (!a || processed.has(td.uuid ?? td)) continue;\n    processed.add(td.uuid ?? td);\n\n    try {\n        if (typeof a.rollSavingThrowToChat !== \"function\" ||\n            typeof a.applyDamage !== \"function\") {\n            throw new Error(\"Required Nimble actor methods unavailable.\");\n        }\n\n        ui.notifications.info(\n            `${TITLE}: Roll a ${SAVE_LABEL} save (DC ${SAVE_DC}).`\n        );\n\n        // Native Nimble save dialog and chat card.\n        const message = await a.rollSavingThrowToChat(SAVE_TYPE, {\n            dc: SAVE_DC,\n            skipRollDialog: !SHOW_ROLL_DIALOG\n        });\n\n        // Cancellation is unresolved, not success or failure.\n        if (!message) {\n            ui.notifications.warn(`${a.name}'s save was cancelled. Resolve manually.`);\n            continue;\n        }\n\n        const rawTotal = message.rolls?.[0]?.total;\n        if (rawTotal == null || !Number.isFinite(Number(rawTotal))) {\n            throw new Error(\"Unable to retrieve the saving throw total.\");\n        }\n\n        const total = Number(rawTotal);\n        const speaker = ChatMessage.getSpeaker({ actor: a, token: td.object });\n        const result = `${SAVE_LABEL} save: ${total} vs DC ${SAVE_DC}`;\n\n        // SUCCESS: no damage roll and no HP changes.\n        if (total >= SAVE_DC) {\n            if (SHOW_SUCCESS_MESSAGE) {\n                await ChatMessage.create({\n                    speaker,\n                    content: `<h3>${safe(TITLE)} — Success!</h3>\n                        <p><strong>${safe(a.name)}</strong> avoids the damage!</p>\n                        <p><small>${safe(result)}</small></p>`\n                });\n            }\n            continue;\n        }\n\n        // FAILURE: roll damage and apply it once to this actor.\n        const damageRoll = await new Roll(DAMAGE_ROLL).evaluate();\n        if (!Number.isFinite(damageRoll.total)) {\n            throw new Error(\"Unable to evaluate damage.\");\n        }\n        const damage = Math.max(0, Math.floor(damageRoll.total));\n\n        // Native Nimble damage method handles temporary HP.\n        if (damage > 0) await a.applyDamage(damage);\n\n        // Show the damage roll and explain that damage was applied.\n        await damageRoll.toMessage({\n            speaker,\n            flavor: `<h3>${safe(TITLE)} — Failed Save!</h3>\n                <p><strong>${safe(a.name)}</strong> takes\n                <strong>${damage} ${safe(DAMAGE_TYPE)} damage!</strong></p>\n                <p><small>${safe(result)} | Damage applied automatically.</small></p>`\n        });\n\n    } catch (error) {\n        console.error(\"[Generic Save + Damage]\", error);\n        ui.notifications.error(`${TITLE}: ${error.message}`);\n    }\n}",
+  "ownership": {
+    "default": 0
+  },
+  "flags": {},
+  "_stats": {
+    "coreVersion": "14.367",
+    "systemId": "nimble",
+    "systemVersion": "0.10.0",
+    "createdTime": 1795050574336,
+    "modifiedTime": 1795050730234,
+    "lastModifiedBy": "LNtScW6WZFEccgXd",
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": {
+      "worldId": "the-valley-of-hope",
+      "uuid": "Macro.uXWtdeD9iWJ882TO",
+      "coreVersion": "14.367",
+      "systemId": "nimble",
+      "systemVersion": "0.11.1"
+    }
+  }
+}
