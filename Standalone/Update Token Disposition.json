@@ -1,0 +1,29 @@
+{
+  "name": "Token Disposition",
+  "type": "script",
+  "command": "// Set disposition for selected tokens (GM)\nif (!game.user.isGM) return ui.notifications.warn(\"GM only.\");\nconst sel = canvas.tokens.controlled;\nif (!sel.length) return ui.notifications.warn(\"Select one or more tokens.\");\n\nconst DISP = CONST?.TOKEN_DISPOSITIONS ?? { FRIENDLY: 1, NEUTRAL: 0, HOSTILE: -1 };\nconst HAS_SECRET = typeof DISP.SECRET !== \"undefined\";\n\nconst choice = await Dialog.prompt({\n  title: \"Set Disposition\",\n  content: `\n    <p>Choose disposition for ${sel.length} selected tokens:</p>\n    <select id=\"disp\">\n      <option value=\"${DISP.FRIENDLY}\">Friendly</option>\n      <option value=\"${DISP.NEUTRAL}\">Neutral</option>\n      <option value=\"${DISP.HOSTILE}\">Hostile</option>\n      ${HAS_SECRET ? `<option value=\"${DISP.SECRET}\">Secret</option>` : \"\"}\n    </select>\n    ${!HAS_SECRET ? `<p><i>Secret disposition not supported in this build.</i></p>` : \"\"}\n  `,\n  label: \"Apply\",\n  callback: (html) => html.find(\"#disp\").val()\n});\n\nconst val = Number(choice);\nawait canvas.scene.updateEmbeddedDocuments(\"Token\", sel.map(t => ({ _id: t.document.id, disposition: val })));\nui.notifications.info(\"Disposition updated.\");",
+  "img": "icons/svg/aura.svg",
+  "scope": "global",
+  "folder": "GuH2thRNf4i3M9W1",
+  "ownership": {
+    "default": 0
+  },
+  "flags": {},
+  "_stats": {
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": {
+      "worldId": "the-valley-of-hope",
+      "uuid": "Macro.VCHY7SXazD1Daf3f",
+      "coreVersion": "14.367",
+      "systemId": "nimble",
+      "systemVersion": "0.11.1"
+    },
+    "coreVersion": "14.367",
+    "systemId": "nimble",
+    "systemVersion": "0.7.0",
+    "createdTime": 1771912579601,
+    "modifiedTime": 1795359777507,
+    "lastModifiedBy": "LNtScW6WZFEccgXd"
+  }
+}

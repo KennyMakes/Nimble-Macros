@@ -1,0 +1,29 @@
+{
+  "name": "Turn of one light",
+  "type": "script",
+  "img": "icons/svg/dice-target.svg",
+  "scope": "global",
+  "command": "const lightUuid = \"Scene.QTfiw5cdKIywfm53.AmbientLight.D9gGqGFsz0fQT3sW\"; // Replace with your light's UUID\n\nconst light = await fromUuid(lightUuid);\nif (light) {\n  await light.update({ hidden: true });\n} else {\n  ui.notifications.warn(`Light with UUID \"${lightUuid}\" not found.`);\n}",
+  "folder": "GuH2thRNf4i3M9W1",
+  "ownership": {
+    "default": 0
+  },
+  "flags": {},
+  "_stats": {
+    "coreVersion": "14.367",
+    "systemId": "nimble",
+    "systemVersion": "0.10.0",
+    "createdTime": 1795063501714,
+    "modifiedTime": 1795362955351,
+    "lastModifiedBy": "LNtScW6WZFEccgXd",
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": {
+      "worldId": "the-valley-of-hope",
+      "uuid": "Macro.6BvKMV96wjjcaVoW",
+      "coreVersion": "14.367",
+      "systemId": "nimble",
+      "systemVersion": "0.11.1"
+    }
+  }
+}

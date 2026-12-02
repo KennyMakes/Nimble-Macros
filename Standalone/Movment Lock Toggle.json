@@ -1,0 +1,29 @@
+{
+  "name": "Movement Toggle",
+  "type": "script",
+  "command": "// Toggle movement control by locking/unlocking player-owned tokens on the active scene.\n// Announces result to ALL players via ChatMessage.\n\nif (!game.user.isGM) {\n  ui.notifications.warn(\"GM only macro.\");\n  return;\n}\n\n// Identify \"player tokens\" = actor has at least one non-GM OWNER\nconst playerTokens = canvas.tokens.placeables.filter(t => {\n  const a = t.actor;\n  if (!a) return false;\n  return game.users.some(u => !u.isGM && a.testUserPermission(u, \"OWNER\"));\n});\n\nif (!playerTokens.length) {\n  ui.notifications.warn(\"No player-owned tokens found on the active scene.\");\n  return;\n}\n\n// If all are locked, unlock; otherwise lock\nconst allLocked = playerTokens.every(t => t.document.locked === true);\nconst newLockedState = !allLocked;\n\nconst updates = playerTokens.map(t => ({\n  _id: t.document.id,\n  locked: newLockedState\n}));\n\nawait canvas.scene.updateEmbeddedDocuments(\"Token\", updates);\n\n// Local GM popup\nui.notifications.info(\n  newLockedState\n    ? `Locked movement for ${playerTokens.length} player token(s).`\n    : `Unlocked movement for ${playerTokens.length} player token(s).`\n);\n\n// Broadcast to everyone via chat\nconst stateText = newLockedState ? \"🔒 Movement Locked\" : \"🔓 Movement Unlocked\";\nconst content = `<p><strong>${stateText}</strong> — Player tokens on <em>${canvas.scene?.name ?? \"the scene\"}</em>.</p>`;\n\nawait ChatMessage.create({\n  speaker: ChatMessage.getSpeaker({ alias: \"GM\" }),\n  content\n});",
+  "img": "icons/skills/movement/feet-winged-boots-brown.webp",
+  "scope": "global",
+  "folder": "GuH2thRNf4i3M9W1",
+  "ownership": {
+    "default": 0
+  },
+  "flags": {},
+  "_stats": {
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": {
+      "worldId": "the-valley-of-hope",
+      "uuid": "Macro.WbyerH9IbbAN1ila",
+      "coreVersion": "14.367",
+      "systemId": "nimble",
+      "systemVersion": "0.11.1"
+    },
+    "coreVersion": "14.367",
+    "systemId": "nimble",
+    "systemVersion": "0.7.0",
+    "createdTime": 1771902949356,
+    "modifiedTime": 1795362924298,
+    "lastModifiedBy": "LNtScW6WZFEccgXd"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "name": "Light Switch",
+  "type": "script",
+  "command": "// ==================================================\n// GM Macro — Toggle All Scene Lights On/Off\n// Foundry v13\n//\n// Run as GM.\n// - First use: turns off all Ambient Lights on the active canvas scene.\n// - Second use: restores them to their previous state.\n// - Preserves each light's original hidden state and config.\n// ==================================================\n\n// ---------- constants ----------\nconst FLAG_SCOPE = \"world\";\nconst FLAG_SCENE_OFF = \"gm-all-lights-currently-off\";\nconst FLAG_LIGHT_BACKUP = \"gm-all-lights-backup-v1\";\n\n// Set to true if you only want currently visible lights affected.\n// Leave false if you want ALL lights on the scene included.\nconst ONLY_TOGGLE_VISIBLE_LIGHTS = false;\n\n// ---------- helpers ----------\nfunction cloneLightConfig(lightDoc) {\n  const data = lightDoc.toObject();\n  return foundry.utils.deepClone(data.config ?? {});\n}\n\nasync function turnAllLightsOff(scene, lights) {\n  const updates = [];\n\n  for (const lightDoc of lights) {\n    if (ONLY_TOGGLE_VISIBLE_LIGHTS && lightDoc.hidden) continue;\n\n    const backup = {\n      hidden: !!lightDoc.hidden,\n      config: cloneLightConfig(lightDoc)\n    };\n\n    await lightDoc.setFlag(FLAG_SCOPE, FLAG_LIGHT_BACKUP, backup);\n\n    updates.push({\n      _id: lightDoc.id,\n      hidden: true\n    });\n  }\n\n  if (updates.length) {\n    await scene.updateEmbeddedDocuments(\"AmbientLight\", updates);\n  }\n\n  await scene.setFlag(FLAG_SCOPE, FLAG_SCENE_OFF, true);\n\n  ui.notifications.info(`All scene lights turned off. ${updates.length} light(s) affected.`);\n}\n\nasync function restoreAllLights(scene, lights) {\n  const updates = [];\n  const lightsToClear = [];\n\n  for (const lightDoc of lights) {\n    const backup = lightDoc.getFlag(FLAG_SCOPE, FLAG_LIGHT_BACKUP);\n    if (!backup) continue;\n\n    const update = {\n      _id: lightDoc.id,\n      hidden: !!backup.hidden\n    };\n\n    if (backup.config && typeof backup.config === \"object\") {\n      update.config = foundry.utils.deepClone(backup.config);\n    }\n\n    updates.push(update);\n    lightsToClear.push(lightDoc);\n  }\n\n  if (updates.length) {\n    await scene.updateEmbeddedDocuments(\"AmbientLight\", updates);\n  }\n\n  for (const lightDoc of lightsToClear) {\n    await lightDoc.unsetFlag(FLAG_SCOPE, FLAG_LIGHT_BACKUP);\n  }\n\n  await scene.unsetFlag(FLAG_SCOPE, FLAG_SCENE_OFF);\n\n  ui.notifications.info(`Scene lights restored. ${updates.length} light(s) restored.`);\n}\n\n// ---------- main ----------\nif (!game.user.isGM) {\n  ui.notifications.warn(\"Only the GM can toggle all scene lights.\");\n  return;\n}\n\nconst scene = canvas.scene;\n\nif (!scene) {\n  ui.notifications.warn(\"No active canvas scene found.\");\n  return;\n}\n\nconst lights = Array.from(scene.lights ?? []);\n\nif (!lights.length) {\n  ui.notifications.info(\"This scene has no ambient lights.\");\n  return;\n}\n\nconst lightsAreCurrentlyOff = !!scene.getFlag(FLAG_SCOPE, FLAG_SCENE_OFF);\n\nif (lightsAreCurrentlyOff) {\n  await restoreAllLights(scene, lights);\n} else {\n  await turnAllLightsOff(scene, lights);\n}",
+  "img": "icons/svg/lever.svg",
+  "scope": "global",
+  "folder": "GuH2thRNf4i3M9W1",
+  "ownership": {
+    "default": 0
+  },
+  "flags": {},
+  "_stats": {
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": {
+      "worldId": "the-valley-of-hope",
+      "uuid": "Macro.O0zaOyjzpMsTWiwu",
+      "coreVersion": "14.367",
+      "systemId": "nimble",
+      "systemVersion": "0.11.1"
+    },
+    "coreVersion": "14.367",
+    "systemId": "nimble",
+    "systemVersion": "0.8.4",
+    "createdTime": 1778197589352,
+    "modifiedTime": 1795359631964,
+    "lastModifiedBy": "LNtScW6WZFEccgXd"
+  }
+}
